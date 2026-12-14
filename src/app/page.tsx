@@ -7,10 +7,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   ClipboardList,
+  ExternalLink,
   History,
+  X,
 } from "lucide-react";
 import {
+  buildGoogleFormPrefillUrl,
   createEmptyFormValues,
+  FormFieldValue,
   FormValues,
   SubmissionRecord,
   TranscriptEntry,
@@ -19,7 +23,6 @@ import { RecordedAudio } from "@/hooks/useAudioRecorder";
 import { DynamicVoiceForm } from "@/components/DynamicVoiceForm";
 import { VoiceRecorderDock } from "@/components/VoiceRecorderDock";
 
-// Carga diferida de módulos secundarios y WebGL2 para acelerar First Contentful Paint en móviles
 const SubmissionsHistory = dynamic(
   () =>
     import("@/components/SubmissionsHistory").then(
@@ -36,8 +39,8 @@ const SuPiscinaGlassIntro = dynamic(
   { ssr: false }
 );
 
-const STORAGE_RECORDS_KEY = "voicecaption_submissions_v1";
-const STORAGE_DRAFT_KEY = "voicecaption_draft_v1";
+const STORAGE_RECORDS_KEY = "supiscina_market_intel_submissions_v2";
+const STORAGE_DRAFT_KEY = "supiscina_market_intel_draft_v2";
 
 function mergeRecordLists(
   localList: SubmissionRecord[],
@@ -66,6 +69,9 @@ export default function HomePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [pendingGoogleFormUrl, setPendingGoogleFormUrl] = useState<
+    string | null
+  >(null);
   const [apiConfigured, setApiConfigured] = useState<boolean | null>(null);
   const [records, setRecords] = useState<SubmissionRecord[]>([]);
   const [showLogoReveal, setShowLogoReveal] = useState(false);
@@ -101,9 +107,7 @@ export default function HomePage() {
           setTranscripts(draft.transcripts);
         }
       }
-    } catch {
-      // Ignora almacenamiento corrupto
-    }
+    } catch {}
 
     setRecords(localRecords);
 
@@ -134,13 +138,14 @@ export default function HomePage() {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((current) => (current === msg ? null : current));
-    }, 3500);
+    }, 4500);
   }, []);
 
   const processVoiceOrText = useCallback(
     async (payload: { recording?: RecordedAudio; manualText?: string }) => {
       setIsProcessing(true);
       setApiError(null);
+      setPendingGoogleFormUrl(null);
 
       try {
         const formData = new FormData();
@@ -200,7 +205,7 @@ export default function HomePage() {
     [values]
   );
 
-  const handleFieldChange = (key: string, nextVal: string) => {
+  const handleFieldChange = (key: string, nextVal: FormFieldValue) => {
     setValues((prev) => ({ ...prev, [key]: nextVal }));
     setRecentlyUpdated((prev) => prev.filter((item) => item !== key));
   };
@@ -216,34 +221,63 @@ export default function HomePage() {
     } catch {}
   };
 
+  const handleOpenPrefilledGoogleForm = () => {
+    const prefillUrl = buildGoogleFormPrefillUrl(values);
+    window.open(prefillUrl, "_blank", "noopener,noreferrer");
+  };
+
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     setApiError(null);
 
-    const newRecord: SubmissionRecord = {
+    const prefillUrl = buildGoogleFormPrefillUrl(values);
+    const baseRecord: SubmissionRecord = {
       id: `reg-${Date.now()}`,
       createdAt: new Date().toISOString(),
       values: { ...values },
       transcripts: [...transcripts],
+      googleFormPrefillUrl: prefillUrl,
     };
 
     try {
-      const updatedList = [newRecord, ...records];
+      let finalRecord = baseRecord;
+      let directSuccess = false;
+
+      try {
+        const res = await fetch("/api/submissions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(baseRecord),
+        });
+        const data = await res.json();
+        if (data?.record) {
+          finalRecord = data.record;
+        }
+        directSuccess = Boolean(data?.googleFormSubmitted);
+      } catch {
+        // Si falla la red local, conserva el respaldo y el enlace pre-llenado
+      }
+
+      const updatedList = [finalRecord, ...records];
       setRecords(updatedList);
       try {
         localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(updatedList));
       } catch {}
 
-      await fetch("/api/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newRecord),
-      }).catch(() => {});
-
       handleResetForm();
       setActiveTab("history");
-      showToast("Registro guardado correctamente");
+
+      if (directSuccess) {
+        setPendingGoogleFormUrl(null);
+        showToast("¡Enviado directamente a Google Forms y guardado!");
+      } else {
+        // Como el Google Form tiene campo "Adjuntar archivos" (requiere cuenta Google del usuario),
+        // mostramos y abrimos el enlace pre-llenado con las 20 respuestas listas para confirmar.
+        setPendingGoogleFormUrl(prefillUrl);
+        window.open(prefillUrl, "_blank", "noopener,noreferrer");
+        showToast("Reporte guardado y pre-llenado listo para Google Forms");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -253,8 +287,9 @@ export default function HomePage() {
     setValues({ ...createEmptyFormValues(), ...record.values });
     setTranscripts(record.transcripts || []);
     setRecentlyUpdated([]);
+    setPendingGoogleFormUrl(null);
     setAssistantSummary(
-      "Registro cargado. Puedes tocar el micrófono para modificar o añadir información."
+      "Reporte cargado. Toca el micrófono abajo a la derecha para complementar o corregir datos."
     );
     setActiveTab("form");
   };
@@ -272,7 +307,6 @@ export default function HomePage() {
 
   return (
     <div className="relative min-h-dvh pb-36">
-      {/* El motor WebGL2 del logo solo se descarga si es la primera apertura o si el usuario toca el logo */}
       {(shouldMountIntro || showLogoReveal) && (
         <SuPiscinaGlassIntro
           forceOpen={showLogoReveal}
@@ -283,7 +317,6 @@ export default function HomePage() {
         />
       )}
 
-      {/* Orbes pre-difuminados por gradiente radial (0 costo de filtro Gaussian Blur en GPU móvil) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
@@ -293,7 +326,6 @@ export default function HomePage() {
         <div className="liquid-orb-blue absolute -bottom-16 left-1/5 h-96 w-96 rounded-full" />
       </div>
 
-      {/* Cápsula superior flotante estilo iPhone Liquid Glass Island */}
       <header className="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3">
         <div className="liquid-glass-bar mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full px-3.5 py-2">
           <button
@@ -312,7 +344,6 @@ export default function HomePage() {
             />
           </button>
 
-          {/* Control segmentado Liquid Glass estilo iOS */}
           <nav className="flex items-center rounded-full bg-sky-950/[0.06] p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)] border border-white/60">
             <button
               type="button"
@@ -357,15 +388,11 @@ export default function HomePage() {
                   Configura tu clave de OpenAI para activar la IA
                 </p>
                 <p className="mt-1 text-amber-900/90 leading-relaxed">
-                  Edita el archivo{" "}
+                  Agrega{" "}
                   <code className="rounded-md bg-white/70 px-1.5 py-0.5 font-mono">
-                    .env.local
+                    OPENAI_API_KEY
                   </code>{" "}
-                  con{" "}
-                  <code className="rounded-md bg-white/70 px-1.5 py-0.5 font-mono">
-                    OPENAI_API_KEY=sk-...
-                  </code>{" "}
-                  y reinicia el servidor.
+                  en tu entorno.
                 </p>
               </div>
             </div>
@@ -376,6 +403,35 @@ export default function HomePage() {
           <div className="liquid-glass flex items-center gap-2.5 rounded-full border-emerald-300/80 bg-emerald-50/75 px-4 py-3 text-xs font-semibold text-emerald-950">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>{toastMessage}</span>
+          </div>
+        )}
+
+        {/* Botón directo a prueba de bloqueo de popups en Safari iOS */}
+        {pendingGoogleFormUrl && (
+          <div className="liquid-glass rounded-[26px] border-sky-300/80 bg-sky-50/80 p-4 text-xs text-sky-950">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold leading-relaxed">
+                Tu Google Form incluye carga de archivos a Google Drive, por lo
+                que requiere confirmar con tu sesión de Google. Toca abajo para
+                abrirlo con <strong>todos tus campos ya llenos</strong>:
+              </p>
+              <button
+                type="button"
+                onClick={() => setPendingGoogleFormUrl(null)}
+                className="shrink-0 text-sky-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <a
+              href={pendingGoogleFormUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-btn-emerald mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white"
+            >
+              <ExternalLink className="h-4 w-4" />
+              Confirmar envío en Google Forms
+            </a>
           </div>
         )}
 
@@ -396,6 +452,7 @@ export default function HomePage() {
             isSaving={isSaving}
             onChangeField={handleFieldChange}
             onSubmitForm={handleSubmitForm}
+            onOpenPrefilledGoogleForm={handleOpenPrefilledGoogleForm}
             onResetForm={handleResetForm}
             onTryExample={(text) => processVoiceOrText({ manualText: text })}
           />

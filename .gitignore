@@ -20,7 +20,8 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local submissions storage
+# local submissions storage & form dumps
 /data/*.json
+/Inteligencia*
 .vercel
 .env*

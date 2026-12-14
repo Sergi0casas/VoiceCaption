@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
-import { SubmissionRecord } from "@/lib/form-schema";
+import {
+  buildGoogleFormPrefillUrl,
+  buildGoogleFormSearchParams,
+  GOOGLE_FORM_RESPONSE_URL,
+  SubmissionRecord,
+} from "@/lib/form-schema";
 
 export const runtime = "nodejs";
 
 const DATA_DIR = path.join(process.cwd(), "data");
-const DATA_FILE = path.join(DATA_DIR, "submissions.json");
+const DATA_FILE = path.join(DATA_DIR, "submissions-market-intel.json");
 
 async function readServerSubmissions(): Promise<SubmissionRecord[]> {
   try {
@@ -26,7 +31,41 @@ async function writeServerSubmissions(
     await fs.writeFile(DATA_FILE, JSON.stringify(records, null, 2), "utf-8");
     return true;
   } catch {
-    // En entornos serverless de solo lectura (ej. Vercel sin DB externa), el cliente conserva copia en localStorage
+    return false;
+  }
+}
+
+/**
+ * Intenta enviar directamente el formulario a Google Forms (/formResponse).
+ * Si el Google Form tiene activo "Adjuntar archivos" o exige sesión Google (HTTP 401/302 a ServiceLogin),
+ * devuelve false para que el móvil abra el enlace pre-llenado con la sesión Google del usuario.
+ */
+async function tryDirectGoogleFormPost(
+  record: SubmissionRecord
+): Promise<boolean> {
+  try {
+    const params = buildGoogleFormSearchParams(record.values, "post");
+    const res = await fetch(GOOGLE_FORM_RESPONSE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: params.toString(),
+      redirect: "manual",
+    });
+
+    if (res.status === 200) {
+      const html = await res.text();
+      // Verifica que Google Forms haya registrado la respuesta y no pida login
+      if (
+        !html.includes("ServiceLogin") &&
+        !html.includes("accounts.google.com")
+      ) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
     return false;
   }
 }
@@ -46,14 +85,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const prefillUrl = buildGoogleFormPrefillUrl(body.values);
+    const googleFormSubmitted = await tryDirectGoogleFormPost(body);
+
+    const enrichedRecord: SubmissionRecord = {
+      ...body,
+      googleFormSubmitted,
+      googleFormPrefillUrl: prefillUrl,
+    };
+
     const existing = await readServerSubmissions();
-    const filtered = existing.filter((item) => item.id !== body.id);
-    const updated = [body, ...filtered];
+    const filtered = existing.filter((item) => item.id !== enrichedRecord.id);
+    const updated = [enrichedRecord, ...filtered];
     const savedOnServer = await writeServerSubmissions(updated);
 
     return NextResponse.json({
-      record: body,
+      record: enrichedRecord,
       savedOnServer,
+      googleFormSubmitted,
+      requiresBrowserAuth: !googleFormSubmitted,
+      prefillUrl,
     });
   } catch {
     return NextResponse.json(

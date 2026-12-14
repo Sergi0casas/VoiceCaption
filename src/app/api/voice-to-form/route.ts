@@ -5,14 +5,12 @@ import {
   createEmptyFormValues,
   FORM_FIELDS,
   FormValues,
+  isFieldFilled,
+  normalizeFieldValue,
 } from "@/lib/form-schema";
 
 export const runtime = "nodejs";
 
-/**
- * Normaliza extensión y MIME type provenientes de distintos navegadores móviles
- * (Safari iOS -> audio/mp4 o audio/aac, Chrome Android -> audio/webm;codecs=opus).
- */
 function resolveAudioFormat(file: File): { fileName: string; mimeType: string } {
   const rawType = (file.type || "").toLowerCase();
   const baseMime = rawType.split(";")[0].trim();
@@ -44,7 +42,6 @@ function resolveAudioFormat(file: File): { fileName: string; mimeType: string } 
     return { fileName: "dictado.mp3", mimeType: "audio/mpeg" };
   }
 
-  // Fallback seguro compatible con la API de transcripción de OpenAI
   return { fileName: "dictado.webm", mimeType: "audio/webm" };
 }
 
@@ -68,8 +65,10 @@ async function transcribeMobileAudio(
     process.env.OPENAI_STT_MODEL?.trim() || "gpt-transcribe";
 
   const domainPrompt =
-    "Dictado en español para SuPiscina (equipos de piscinas, químicos, mantenimiento y clientes). " +
-    "Puede incluir nombres propios, empresas, hoteles, conjuntos, ciudades, teléfonos, correos electrónicos, fechas y montos.";
+    "Reporte comercial en español para Inteligencia de Mercado de SuPiscina en Ecuador. " +
+    "Ciudades: Guayaquil, Quito, Cuenca, Manta, Machala, Ambato, Santo Domingo, Samborondón. " +
+    "Productos: Hipocalcio 70%, hipoclorito de calcio, TCCA, tricloro, pastillas 200g, pastillas 20g, dicloro, clarificador, alguicida, desengrasante, pH menos, pH más. " +
+    "Competidores: Quimpac, Solvesa, Chem Tech, Adisol, Provequim, Disprodquim, Resiquim, Materquim, Produalipac, Dimap.";
 
   try {
     const response = await openai.audio.transcriptions.create({
@@ -80,7 +79,6 @@ async function transcribeMobileAudio(
     });
     return (response.text || "").trim();
   } catch (err: unknown) {
-    // Respaldo automático si el proyecto aún no tiene acceso al modelo primario
     const status = (err as { status?: number })?.status;
     if (
       preferredModel !== "gpt-4o-transcribe" &&
@@ -99,6 +97,14 @@ async function transcribeMobileAudio(
   }
 }
 
+function valuesAreEqual(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    return a.every((v, i) => v === b[i]);
+  }
+  return String(a ?? "") === String(b ?? "");
+}
+
 export async function POST(req: NextRequest) {
   try {
     const apiKey = process.env.OPENAI_API_KEY?.trim();
@@ -106,7 +112,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Falta configurar OPENAI_API_KEY en el archivo .env.local del servidor.",
+            "Falta configurar OPENAI_API_KEY en las variables de entorno del servidor.",
           code: "MISSING_API_KEY",
         },
         { status: 500 }
@@ -125,10 +131,17 @@ export async function POST(req: NextRequest) {
     try {
       const parsed = JSON.parse(rawCurrentValues);
       if (parsed && typeof parsed === "object") {
-        currentValues = { ...currentValues, ...parsed };
+        for (const field of FORM_FIELDS) {
+          if (field.key in parsed) {
+            currentValues[field.key] = normalizeFieldValue(
+              field,
+              parsed[field.key]
+            );
+          }
+        }
       }
     } catch {
-      // Usa valores vacíos por defecto si el JSON es inválido
+      // Mantiene valores iniciales vacíos
     }
 
     const openai = new OpenAI({ apiKey });
@@ -160,15 +173,20 @@ export async function POST(req: NextRequest) {
     const jsonSchema = buildOpenAIExtractionSchema();
 
     const fieldCatalog = FORM_FIELDS.map((f) => {
-      const opts = f.options ? ` | Opciones válidas: [${f.options.join(", ")}]` : "";
-      const reqTag = f.required ? "OBLIGATORIO" : "OPCIONAL";
-      return `- ${f.key} (${f.label} - ${reqTag}): ${f.aiHint}${opts}`;
+      // Solo incrustamos listas cortas en el prompt; las largas (54 ciudades, 222 clientes SAP) ya viven en el JSON Schema enum
+      const opts =
+        f.options && f.options.length <= 25
+          ? ` | Opciones: [${f.options.join(" | ")}]${f.hasOther ? " (+ Otro)" : ""}`
+          : f.options
+          ? ` | (${f.options.length} opciones exactas en el esquema)`
+          : "";
+      return `- ${f.key} (${f.label}): ${f.aiHint}${opts}`;
     }).join("\n");
 
     const referenceDate = new Date(`${clientDate}T12:00:00`);
     const weekdayEs = isNaN(referenceDate.getTime())
       ? ""
-      : referenceDate.toLocaleDateString("es-ES", { weekday: "long" });
+      : referenceDate.toLocaleDateString("es-EC", { weekday: "long" });
 
     const completion = await openai.chat.completions.create({
       model: llmModel,
@@ -180,22 +198,21 @@ export async function POST(req: NextRequest) {
       messages: [
         {
           role: "system",
-          content: `Eres un motor experto de autocompletado de formularios por voz en español.
-Fecha actual de referencia del usuario: ${clientDate}${weekdayEs ? ` (${weekdayEs})` : ""}.
+          content: `Eres el asistente oficial de Inteligencia de Mercado de SuPiscina.
+Fecha actual de referencia: ${clientDate}${weekdayEs ? ` (${weekdayEs})` : ""}.
 
-CATÁLOGO DE CAMPOS:
+GUÍA DE CAMPOS DEL FORMULARIO:
 ${fieldCatalog}
 
-REGLAS DE FUSIÓN INCREMENTAL:
-1. Recibirás el ESTADO_ACTUAL del formulario y el NUEVO_DICTADO del usuario.
-2. Conserva intactos los valores que ya existen en ESTADO_ACTUAL, SALVO que en NUEVO_DICTADO el usuario:
-   - aporte información nueva para un campo que estaba vacío,
-   - corrija explícitamente un dato previo (ej. "perdón, el presupuesto es 6000", "cambia la ciudad a Bogotá"), o
-   - agregue detalles adicionales a campos de notas/acuerdos (en cuyo caso integra ambos de forma limpia y redactada).
-3. Si un campo está vacío en ESTADO_ACTUAL y NO se menciona en NUEVO_DICTADO, devuelve null en ese campo. No inventes datos.
-4. Normaliza correos hablados ("juan arroba empresa punto com" -> "juan@empresa.com"), números hablados ("cuatro mil quinientos" -> 4500) y fechas relativas ("mañana", "el próximo martes") a formato YYYY-MM-DD.
-5. En "updatedFields" incluye ÚNICAMENTE las claves cuyo valor final cambió respecto a ESTADO_ACTUAL.
-6. En "assistantSummary" escribe un mensaje corto y útil en español indicando qué se actualizó y, si aún faltan campos OBLIGATORIOS, nómbralos brevemente para que el usuario sepa qué dictar a continuación.`,
+REGLAS OBLIGATORIAS DEL FORMULARIO SUPISCINA:
+1. TEXTO EN MAYÚSCULAS: Todos los campos de texto abierto (nombreInformante, nombreProducto, origen, fabricante, observaciones) y cualquier valor personalizado "Otro" DEBEN devolverse en MAYÚSCULAS.
+2. PRECIO CON COMA DECIMAL: En "precioPorKg" usa siempre COMA para decimales y sin símbolo de moneda (ej. "2,45" o "1,80"). Si el usuario menciona el precio total de un saco/caneca y su peso en kilos (ej. "caneca de 45 kilos a 108 dólares"), calcula el precio por kg (108 / 45 = "2,40").
+3. COINCIDENCIA INTELIGENTE SAP / COMPETENCIA / CIUDAD: Si el vendedor menciona de forma abreviada o hablada un cliente SAP (ej. "Aquapools" -> "AQUAPOOLS S.A.", "Purocloro" -> "PUROCLORO S.A.", "Comermanta" -> "COMERCIAL MOREIRA S.A. COMERMANTA") o un competidor (ej. "Quimpac" -> "QUIMPAC ECUADOR S A QUIMPACSA", "Solvesa" -> "SOLVESA ECUADOR S A"), selecciona el nombre oficial correspondiente del catálogo.
+4. FUSIÓN INCREMENTAL:
+   - Recibes ESTADO_ACTUAL y NUEVO_DICTADO.
+   - Conserva intactos los campos que ya tienen valor en ESTADO_ACTUAL, salvo que NUEVO_DICTADO los corrija explícitamente o aporte elementos nuevos (en campos multiselect o de observaciones integra lo nuevo sin perder lo previo relevante).
+   - Si un campo está vacío en ESTADO_ACTUAL y no se menciona ni se infiere claramente del NUEVO_DICTADO, devuelve null (o [] si es multiselect). No inventes información.
+5. En "updatedFields" lista únicamente las claves que cambiaron respecto a ESTADO_ACTUAL.`,
         },
         {
           role: "user",
@@ -217,7 +234,7 @@ REGLAS DE FUSIÓN INCREMENTAL:
     }
 
     const parsedResult = JSON.parse(rawContent) as {
-      fields: Record<string, string | number | null>;
+      fields: Record<string, unknown>;
       updatedFields: string[];
       assistantSummary: string;
     };
@@ -226,22 +243,22 @@ REGLAS DE FUSIÓN INCREMENTAL:
     const actuallyUpdated: string[] = [];
 
     for (const field of FORM_FIELDS) {
-      const rawVal = parsedResult.fields[field.key];
-      const nextStr =
-        rawVal === null || rawVal === undefined ? "" : String(rawVal).trim();
-      const prevStr = (currentValues[field.key] ?? "").trim();
+      const nextNormalized = normalizeFieldValue(
+        field,
+        parsedResult.fields[field.key]
+      );
+      const prevVal = currentValues[field.key];
 
-      if (nextStr !== "") {
-        mergedValues[field.key] = nextStr;
-        if (nextStr !== prevStr) {
+      if (isFieldFilled(nextNormalized)) {
+        mergedValues[field.key] = nextNormalized;
+        if (!valuesAreEqual(nextNormalized, prevVal)) {
           actuallyUpdated.push(field.key);
         }
       } else if (
-        prevStr !== "" &&
+        isFieldFilled(prevVal) &&
         parsedResult.updatedFields.includes(field.key)
       ) {
-        // Permite borrar un campo si el usuario pidió explícitamente limpiarlo
-        mergedValues[field.key] = "";
+        mergedValues[field.key] = field.type === "multiselect" ? [] : "";
         actuallyUpdated.push(field.key);
       }
     }
