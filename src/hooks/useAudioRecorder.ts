@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { playVoiceCue } from "@/lib/voice-sound";
 
 export interface RecordedAudio {
   blob: Blob;
@@ -104,6 +105,9 @@ export function useAudioRecorder(
     }
 
     try {
+      const cueStartedAt = Date.now();
+      void playVoiceCue("start");
+
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -112,6 +116,12 @@ export function useAudioRecorder(
         },
       });
       streamRef.current = stream;
+
+      // Espera a que termine el tono (~150 ms) antes de abrir MediaRecorder para que no quede grabado en el audio
+      const remainingCueMs = 165 - (Date.now() - cueStartedAt);
+      if (remainingCueMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remainingCueMs));
+      }
 
       // Mantener la pantalla encendida en móviles mientras la persona habla
       try {
@@ -256,11 +266,13 @@ export function useAudioRecorder(
       mediaRecorderRef.current.state !== "inactive"
     ) {
       mediaRecorderRef.current.stop();
+      void playVoiceCue("stop");
     }
   }, []);
 
   const cancelRecording = useCallback(() => {
     discardRef.current = true;
+    void playVoiceCue("cancel");
     if (
       mediaRecorderRef.current &&
       mediaRecorderRef.current.state !== "inactive"
