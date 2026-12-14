@@ -1,6 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
@@ -22,19 +27,16 @@ import {
 import { RecordedAudio } from "@/hooks/useAudioRecorder";
 import { DynamicVoiceForm } from "@/components/DynamicVoiceForm";
 import { VoiceRecorderDock } from "@/components/VoiceRecorderDock";
+import {
+  IntroPhase,
+  SESSION_INTRO_KEY,
+  SuPiscinaGlassIntro,
+} from "@/components/SuPiscinaGlassIntro";
 
 const SubmissionsHistory = dynamic(
   () =>
     import("@/components/SubmissionsHistory").then(
       (mod) => mod.SubmissionsHistory
-    ),
-  { ssr: false }
-);
-
-const SuPiscinaGlassIntro = dynamic(
-  () =>
-    import("@/components/SuPiscinaGlassIntro").then(
-      (mod) => mod.SuPiscinaGlassIntro
     ),
   { ssr: false }
 );
@@ -74,16 +76,20 @@ export default function HomePage() {
   >(null);
   const [apiConfigured, setApiConfigured] = useState<boolean | null>(null);
   const [records, setRecords] = useState<SubmissionRecord[]>([]);
-  const [showLogoReveal, setShowLogoReveal] = useState(false);
-  const [shouldMountIntro, setShouldMountIntro] = useState(false);
+  // Inicia en "playing" desde el HTML SSR para que el formulario jamás parpadee antes de la animación
+  const [introPhase, setIntroPhase] = useState<IntroPhase>("playing");
+  const [isReplayIntro, setIsReplayIntro] = useState(false);
 
-  useEffect(() => {
+  // Antes del primer repintado del navegador, verifica si ya vio la intro en esta sesión
+  useLayoutEffect(() => {
     try {
-      if (!sessionStorage.getItem("supiscina_glass_intro_seen_v1")) {
-        setShouldMountIntro(true);
+      if (sessionStorage.getItem(SESSION_INTRO_KEY)) {
+        setIntroPhase("done");
       }
     } catch {}
+  }, []);
 
+  useEffect(() => {
     fetch("/api/status")
       .then((res) => res.json())
       .then((data) => setApiConfigured(Boolean(data.configured)))
@@ -307,15 +313,16 @@ export default function HomePage() {
 
   return (
     <div className="relative min-h-dvh pb-36">
-      {(shouldMountIntro || showLogoReveal) && (
-        <SuPiscinaGlassIntro
-          forceOpen={showLogoReveal}
-          onClose={() => {
-            setShowLogoReveal(false);
-            setShouldMountIntro(false);
-          }}
-        />
-      )}
+      {/* Animación inicial renderizada desde el primer fotograma SSR (0 ms de flash del formulario) */}
+      <SuPiscinaGlassIntro
+        phase={introPhase}
+        isReplay={isReplayIntro}
+        onStartFadeOut={() => setIntroPhase("fading")}
+        onFinishClose={() => {
+          setIntroPhase("done");
+          setIsReplayIntro(false);
+        }}
+      />
 
       <div
         aria-hidden="true"
@@ -326,14 +333,25 @@ export default function HomePage() {
         <div className="liquid-orb-blue absolute -bottom-16 left-1/5 h-96 w-96 rounded-full" />
       </div>
 
-      <header className="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3">
-        <div className="liquid-glass-bar mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full px-3.5 py-2">
-          <button
-            type="button"
-            onClick={() => setShowLogoReveal(true)}
-            title="Ver efecto Liquid Glass de SuPiscina"
-            className="flex items-center pl-1 rounded-full active:scale-95 transition"
-          >
+      {/* El formulario permanece oculto hasta que la animación de SuPiscina inicia su transición */}
+      <div
+        className={`transition-opacity duration-500 ${
+          introPhase === "playing" && !isReplayIntro
+            ? "opacity-0 pointer-events-none max-h-dvh overflow-hidden"
+            : "opacity-100"
+        }`}
+      >
+        <header className="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3">
+          <div className="liquid-glass-bar mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full px-3.5 py-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIsReplayIntro(true);
+                setIntroPhase("playing");
+              }}
+              title="Ver efecto Liquid Glass de SuPiscina"
+              className="flex items-center pl-1 rounded-full active:scale-95 transition"
+            >
             <Image
               src="/logo-supiscina.png"
               alt="SuPiscina - Servicio y calidad, desde 1976"
@@ -471,6 +489,7 @@ export default function HomePage() {
           onAudioReady={(recording) => processVoiceOrText({ recording })}
         />
       )}
+      </div>
     </div>
   );
 }
