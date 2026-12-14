@@ -1,9 +1,10 @@
 # dependencies
 /node_modules
 
-# next.js
+# next.js & vercel
 /.next/
 /out/
+/.vercel
 
 # local env files
 .env
@@ -21,3 +22,5 @@ next-env.d.ts
 
 # local submissions storage
 /data/*.json
+.vercel
+.env*
