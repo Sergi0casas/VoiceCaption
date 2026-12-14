@@ -16,10 +16,8 @@ import {
   X,
 } from "lucide-react";
 import {
-  FORM_DESCRIPTION,
   FORM_FIELDS,
   FORM_SECTIONS,
-  FORM_TITLE,
   FormFieldConfig,
   FormFieldValue,
   FormValues,
@@ -453,20 +451,9 @@ export function DynamicVoiceForm({
 
   return (
     <div className="space-y-4">
-      {/* Encabezado oficial del formulario Inteligencia de Mercado – Supiscina */}
+      {/* Tarjeta compacta de progreso */}
       <div className="liquid-glass rounded-[28px] p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold tracking-tight text-sky-950">
-              {FORM_TITLE}
-            </h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
-              {FORM_DESCRIPTION}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-3 pt-3 border-t border-white/70">
+        <div>
           <div className="flex items-center justify-between text-xs font-medium text-slate-600 mb-2">
             <span>
               Campos capturados:{" "}
