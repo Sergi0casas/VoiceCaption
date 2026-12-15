@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
   MessageSquareQuote,
   Paperclip,
   RotateCcw,
@@ -36,7 +35,6 @@ interface DynamicVoiceFormProps {
   isSaving: boolean;
   onChangeField: (key: string, value: FormFieldValue) => void;
   onSubmitForm: (e: React.FormEvent) => void;
-  onOpenPrefilledGoogleForm: () => void;
   onResetForm: () => void;
   onTryExample: (exampleText: string) => void;
 }
@@ -193,7 +191,6 @@ export function DynamicVoiceForm({
   isSaving,
   onChangeField,
   onSubmitForm,
-  onOpenPrefilledGoogleForm,
   onResetForm,
   onTryExample,
 }: DynamicVoiceFormProps) {
@@ -693,19 +690,7 @@ export function DynamicVoiceForm({
           </button>
 
           {progress.filled > 0 && (
-            <div className="animate-ios-popover flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  void playUiFeedback("tap");
-                  onOpenPrefilledGoogleForm();
-                }}
-                className="liquid-btn-secondary flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold text-sky-900"
-              >
-                <ExternalLink className="h-3.5 w-3.5 text-sky-600" />
-                Abrir en Google Forms (adjuntar foto)
-              </button>
-
+            <div className="animate-ios-popover flex items-center justify-center">
               <button
                 type="button"
                 onClick={() => {

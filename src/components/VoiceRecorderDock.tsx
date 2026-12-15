@@ -176,7 +176,7 @@ export function VoiceRecorderDock({
                 <button
                   type="button"
                   onClick={cancelRecording}
-                  className="liquid-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold text-slate-700 backdrop-blur-xl"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-rose-500 to-rose-600 border border-rose-300/70 px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_8px_20px_rgba(225,29,72,0.4)] active:scale-95 transition"
                 >
                   <X className="h-4 w-4" />
                   Cancelar
@@ -185,10 +185,10 @@ export function VoiceRecorderDock({
                 <button
                   type="button"
                   onClick={stopRecording}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-sky-400 to-sky-600 border border-sky-200/60 px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_8px_20px_rgba(14,165,233,0.45)] active:scale-95 transition"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-emerald-500 to-emerald-600 border border-emerald-300/70 px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_8px_20px_rgba(5,150,105,0.4)] active:scale-95 transition"
                 >
                   <Square className="h-3.5 w-3.5 fill-current" />
-                  Terminar y llenar
+                  Terminar
                 </button>
               </div>
             </div>

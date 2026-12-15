@@ -249,11 +249,6 @@ export default function HomePage() {
     } catch {}
   };
 
-  const handleOpenPrefilledGoogleForm = () => {
-    const prefillUrl = buildGoogleFormPrefillUrl(values);
-    window.open(prefillUrl, "_blank", "noopener,noreferrer");
-  };
-
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
@@ -537,7 +532,6 @@ export default function HomePage() {
               isSaving={isSaving}
               onChangeField={handleFieldChange}
               onSubmitForm={handleSubmitForm}
-              onOpenPrefilledGoogleForm={handleOpenPrefilledGoogleForm}
               onResetForm={handleResetForm}
               onTryExample={(text) => processVoiceOrText({ manualText: text })}
             />
