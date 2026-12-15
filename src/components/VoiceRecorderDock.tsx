@@ -131,8 +131,8 @@ export function VoiceRecorderDock({
               </div>
             </div>
           ) : isRecording ? (
-            /* Isla Liquid Glass estilo Siri con resorte elástico iOS */
-            <div className="liquid-glass-dark animate-island-spring pointer-events-auto mx-auto max-w-md flex flex-col items-center rounded-[36px] px-5 pt-4 pb-4 text-white">
+            /* Sin fondo: solo la aurora flotando sobre el formulario */
+            <div className="animate-island-spring pointer-events-auto mx-auto max-w-md flex flex-col items-center px-5 pt-4 pb-4">
               <div className="relative flex items-center justify-center">
                 <div
                   aria-hidden="true"
@@ -165,9 +165,9 @@ export function VoiceRecorderDock({
                 />
                 <RollingText
                   value={formatSeconds(durationSec)}
-                  className="text-sm font-semibold tracking-wider text-white"
+                  className="text-sm font-semibold tracking-wider text-sky-950 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
                 />
-                <span className="text-xs text-sky-200/95">
+                <span className="text-xs font-medium text-sky-800 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
                   {voiceDetected ? "Capturando tu voz..." : "Escuchando..."}
                 </span>
               </div>
@@ -176,7 +176,7 @@ export function VoiceRecorderDock({
                 <button
                   type="button"
                   onClick={cancelRecording}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/12 border border-white/20 px-4 py-2.5 text-xs font-semibold text-slate-200 active:scale-95 hover:bg-white/20 transition"
+                  className="liquid-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold text-slate-700 backdrop-blur-xl"
                 >
                   <X className="h-4 w-4" />
                   Cancelar
