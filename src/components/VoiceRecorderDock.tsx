@@ -3,7 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Mic, Square, Upload, X } from "lucide-react";
-import { RecordedAudio, useAudioRecorder } from "@/hooks/useAudioRecorder";
+import {
+  MAX_RECORDING_SEC,
+  RecordedAudio,
+  useAudioRecorder,
+} from "@/hooks/useAudioRecorder";
 import { RollingText } from "@/components/ui/ios-motion";
 import {
   LiquidGlassButton,
@@ -167,9 +171,18 @@ export function VoiceRecorderDock({
                   value={formatSeconds(durationSec)}
                   className="text-sm font-semibold tracking-wider text-sky-950 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
                 />
-                <span className="text-xs font-medium text-sky-800 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
-                  {voiceDetected ? "Capturando tu voz..." : "Escuchando..."}
+                <span className="text-xs font-medium text-slate-500 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
+                  / {formatSeconds(MAX_RECORDING_SEC)}
                 </span>
+                {MAX_RECORDING_SEC - durationSec <= 15 ? (
+                  <span className="text-xs font-semibold text-amber-700 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
+                    Se enviará en {MAX_RECORDING_SEC - durationSec}s
+                  </span>
+                ) : (
+                  <span className="text-xs font-medium text-sky-800 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
+                    {voiceDetected ? "Capturando tu voz..." : "Escuchando..."}
+                  </span>
+                )}
               </div>
 
               <div className="mt-3.5 flex w-full items-center justify-between gap-3">

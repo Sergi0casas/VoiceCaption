@@ -10,6 +10,9 @@ export interface RecordedAudio {
   durationSec: number;
 }
 
+/** Duración máxima de cada grabación; al llegar se detiene y se envía sola. */
+export const MAX_RECORDING_SEC = 180;
+
 const MIME_CANDIDATES: Array<{ mime: string; ext: string }> = [
   { mime: "audio/webm;codecs=opus", ext: "webm" },
   { mime: "audio/webm", ext: "webm" },
@@ -240,7 +243,18 @@ export function useAudioRecorder(
       setIsRecording(true);
 
       timerRef.current = setInterval(() => {
-        setDurationSec(Math.floor((Date.now() - startTimeRef.current) / 1000));
+        const elapsedSec = Math.floor(
+          (Date.now() - startTimeRef.current) / 1000
+        );
+        setDurationSec(Math.min(elapsedSec, MAX_RECORDING_SEC));
+        if (elapsedSec >= MAX_RECORDING_SEC && recorder.state !== "inactive") {
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          recorder.stop();
+          void playVoiceCue("stop");
+        }
       }, 250);
     } catch (err: unknown) {
       cleanupResources();

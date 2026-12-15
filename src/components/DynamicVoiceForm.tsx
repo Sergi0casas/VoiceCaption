@@ -505,8 +505,8 @@ export function DynamicVoiceForm({
         </div>
       </div>
 
-      {progress.filled === 0 && transcripts.length === 0 && (
-        <div
+      {/* Ejemplo siempre visible como guía de cómo hablarle a la IA */}
+      <div
           style={{ animationDelay: "40ms" }}
           className="liquid-glass animate-ios-section rounded-[28px] p-4"
         >
@@ -522,20 +522,21 @@ export function DynamicVoiceForm({
           <blockquote className="mt-2.5 rounded-2xl bg-white/55 border border-white/80 p-3 text-xs italic leading-relaxed text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
             &ldquo;{EXAMPLE_SPEECH}&rdquo;
           </blockquote>
-          <button
-            type="button"
-            disabled={isProcessing}
-            onClick={() => {
-              void playUiFeedback("tap");
-              onTryExample(EXAMPLE_SPEECH);
-            }}
-            className="liquid-btn-secondary mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-800 disabled:opacity-50"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-sky-600" />
-            Probar ejemplo con IA
-          </button>
+          {progress.filled === 0 && transcripts.length === 0 && (
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() => {
+                void playUiFeedback("tap");
+                onTryExample(EXAMPLE_SPEECH);
+              }}
+              className="liquid-btn-secondary mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-800 disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-sky-600" />
+              Probar ejemplo con IA
+            </button>
+          )}
         </div>
-      )}
 
       {assistantSummary && (
         <div className="liquid-glass animate-dynamic-toast flex items-start gap-2.5 rounded-[24px] border-emerald-300/75 bg-emerald-50/60 p-3.5 text-xs text-emerald-950">
