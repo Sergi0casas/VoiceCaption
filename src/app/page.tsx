@@ -25,6 +25,7 @@ import {
   TranscriptEntry,
 } from "@/lib/form-schema";
 import { RecordedAudio } from "@/hooks/useAudioRecorder";
+import { playUiFeedback } from "@/lib/voice-sound";
 import { DynamicVoiceForm } from "@/components/DynamicVoiceForm";
 import { VoiceRecorderDock } from "@/components/VoiceRecorderDock";
 import {
@@ -189,6 +190,9 @@ export default function HomePage() {
         setValues(data.values);
         setRecentlyUpdated(data.updatedFields || []);
         setAssistantSummary(data.assistantSummary || null);
+        if ((data.updatedFields || []).length > 0) {
+          void playUiFeedback("aiSuccess");
+        }
 
         const newEntry: TranscriptEntry = {
           id: `tr-${Date.now()}`,
@@ -362,37 +366,57 @@ export default function HomePage() {
             />
           </button>
 
-          <nav className="flex items-center rounded-full bg-sky-950/[0.06] p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)] border border-white/60">
-            <button
-              type="button"
-              onClick={() => setActiveTab("form")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
-                activeTab === "form"
-                  ? "bg-white/95 text-sky-950 shadow-[0_2px_10px_rgba(2,132,199,0.16),inset_0_1px_0_rgba(255,255,255,1)]"
-                  : "text-slate-600 hover:text-sky-950"
-              }`}
-            >
-              <ClipboardList className="h-3.5 w-3.5 text-sky-600" />
-              Formulario
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("history")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
-                activeTab === "history"
-                  ? "bg-white/95 text-sky-950 shadow-[0_2px_10px_rgba(2,132,199,0.16),inset_0_1px_0_rgba(255,255,255,1)]"
-                  : "text-slate-600 hover:text-sky-950"
-              }`}
-            >
-              <History className="h-3.5 w-3.5 text-sky-600" />
-              Registros
-              {records.length > 0 && (
-                <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sky-800">
-                  {records.length}
-                </span>
-              )}
-            </button>
-          </nav>
+            <nav className="relative grid grid-cols-2 items-center rounded-full bg-sky-950/[0.06] p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)] border border-white/60">
+              {/* Píldora deslizante tipo iOS Segmented Control */}
+              <span
+                aria-hidden="true"
+                style={{
+                  transform:
+                    activeTab === "form"
+                      ? "translateX(0%)"
+                      : "translateX(100%)",
+                }}
+                className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white/95 shadow-[0_2px_10px_rgba(2,132,199,0.16),inset_0_1px_0_rgba(255,255,255,1)] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeTab !== "form") void playUiFeedback("tap");
+                  setActiveTab("form");
+                }}
+                className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 active:scale-95 ${
+                  activeTab === "form"
+                    ? "text-sky-950"
+                    : "text-slate-600 hover:text-sky-950"
+                }`}
+              >
+                <ClipboardList className="h-3.5 w-3.5 text-sky-600" />
+                Formulario
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeTab !== "history") void playUiFeedback("tap");
+                  setActiveTab("history");
+                }}
+                className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 active:scale-95 ${
+                  activeTab === "history"
+                    ? "text-sky-950"
+                    : "text-slate-600 hover:text-sky-950"
+                }`}
+              >
+                <History className="h-3.5 w-3.5 text-sky-600" />
+                Registros
+                {records.length > 0 && (
+                  <span
+                    key={records.length}
+                    className="animate-ai-badge rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sky-800"
+                  >
+                    {records.length}
+                  </span>
+                )}
+              </button>
+            </nav>
         </div>
       </header>
 
@@ -418,8 +442,8 @@ export default function HomePage() {
         )}
 
         {toastMessage && (
-          <div className="liquid-glass flex items-center gap-2.5 rounded-full border-emerald-300/80 bg-emerald-50/75 px-4 py-3 text-xs font-semibold text-emerald-950">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+          <div className="liquid-glass animate-dynamic-toast flex items-center gap-2.5 rounded-full border-emerald-300/80 bg-emerald-50/75 px-4 py-3 text-xs font-semibold text-emerald-950">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 animate-ai-badge" />
             <span>{toastMessage}</span>
           </div>
         )}
@@ -460,27 +484,29 @@ export default function HomePage() {
           </div>
         )}
 
-        {activeTab === "form" ? (
-          <DynamicVoiceForm
-            values={values}
-            recentlyUpdated={recentlyUpdated}
-            assistantSummary={assistantSummary}
-            transcripts={transcripts}
-            isProcessing={isProcessing}
-            isSaving={isSaving}
-            onChangeField={handleFieldChange}
-            onSubmitForm={handleSubmitForm}
-            onOpenPrefilledGoogleForm={handleOpenPrefilledGoogleForm}
-            onResetForm={handleResetForm}
-            onTryExample={(text) => processVoiceOrText({ manualText: text })}
-          />
-        ) : (
-          <SubmissionsHistory
-            records={records}
-            onLoadToForm={handleLoadRecordToForm}
-            onDeleteRecord={handleDeleteRecord}
-          />
-        )}
+        <div key={activeTab} className="animate-ios-section">
+          {activeTab === "form" ? (
+            <DynamicVoiceForm
+              values={values}
+              recentlyUpdated={recentlyUpdated}
+              assistantSummary={assistantSummary}
+              transcripts={transcripts}
+              isProcessing={isProcessing}
+              isSaving={isSaving}
+              onChangeField={handleFieldChange}
+              onSubmitForm={handleSubmitForm}
+              onOpenPrefilledGoogleForm={handleOpenPrefilledGoogleForm}
+              onResetForm={handleResetForm}
+              onTryExample={(text) => processVoiceOrText({ manualText: text })}
+            />
+          ) : (
+            <SubmissionsHistory
+              records={records}
+              onLoadToForm={handleLoadRecordToForm}
+              onDeleteRecord={handleDeleteRecord}
+            />
+          )}
+        </div>
       </main>
 
       {activeTab === "form" && (

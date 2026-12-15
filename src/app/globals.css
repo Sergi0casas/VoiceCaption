@@ -47,8 +47,125 @@
   }
 }
 
+/* --- Micro-interacciones iOS 26 Liquid Glass (100% aceleradas por GPU) --- */
+@keyframes iosSectionEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes iosPopoverIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes islandSpringIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.84);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dynamicToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes aiBadgeSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.14) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes aiFieldPulse {
+  0% {
+    transform: scale(0.992);
+  }
+  45% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes aiShimmerSweep {
+  0% {
+    transform: translateX(-110%) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(210%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes progressWave {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes micWaterRipple {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.65;
+  }
+  75% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
 @layer components {
-  /* Lienzo ambiental acuático con refracción de luz estilo iOS Liquid Glass */
   .liquid-ambient-bg {
     background:
       radial-gradient(120% 90% at 10% 0%, rgba(125, 211, 252, 0.65) 0%, transparent 58%),
@@ -57,7 +174,6 @@
       linear-gradient(180deg, #e6f5ff 0%, #eff8ff 46%, #e0f2fe 100%);
   }
 
-  /* Orbes pre-difuminados por gradiente radial (0 costo de filtro Gaussian Blur en GPU móvil) */
   .liquid-orb-sky {
     background: radial-gradient(
       circle,
@@ -89,7 +205,6 @@
     );
   }
 
-  /* Mini orbe iridiscente acelerado por GPU CSS para estado en reposo (0% uso de WebGL en batería móvil) */
   .siri-orb-idle {
     background:
       radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.9) 0%, transparent 42%),
@@ -109,7 +224,48 @@
     animation: orbSpin 7s linear infinite;
   }
 
-  /* Tarjeta principal Liquid Glass con radio de desenfoque adaptativo para 60/120Hz en móvil */
+  /* Utilidades de animación para micro-interacciones */
+  .animate-ios-section {
+    animation: iosSectionEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-ios-popover {
+    transform-origin: top center;
+    animation: iosPopoverIn 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .animate-island-spring {
+    transform-origin: bottom center;
+    animation: islandSpringIn 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .animate-dynamic-toast {
+    animation: dynamicToastIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .animate-ai-badge {
+    animation: aiBadgeSpring 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .animate-mic-ripple {
+    animation: micWaterRipple 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .progress-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.65) 50%,
+      transparent 100%
+    );
+    animation: progressWave 2.4s ease-in-out infinite;
+  }
+
+  /* Tarjeta principal Liquid Glass con elevación viva al enfocar un campo interior */
   .liquid-glass {
     background: linear-gradient(
       145deg,
@@ -126,9 +282,18 @@
       inset 0 -1px 0 0 rgba(255, 255, 255, 0.35),
       0 12px 32px -10px rgba(2, 132, 199, 0.13),
       0 4px 12px -2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.28s ease, box-shadow 0.28s ease,
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* Cápsula flotante de mayor densidad óptica (Header Island y Bottom Dock) */
+  .liquid-glass-interactive:focus-within {
+    border-color: rgba(255, 255, 255, 0.96);
+    box-shadow:
+      inset 0 1.5px 0 0 rgba(255, 255, 255, 1),
+      0 18px 42px -10px rgba(2, 132, 199, 0.22),
+      0 6px 16px -4px rgba(14, 165, 233, 0.08);
+  }
+
   .liquid-glass-bar {
     background: linear-gradient(
       135deg,
@@ -156,7 +321,6 @@
     }
   }
 
-  /* Cristal ahumado oscuro estilo Dynamic Island / Grabación en curso */
   .liquid-glass-dark {
     background: linear-gradient(
       145deg,
@@ -172,39 +336,62 @@
       0 18px 40px -8px rgba(15, 23, 42, 0.42);
   }
 
-  /* Campos de formulario en cristal tallado cóncavo (sin backdrop-filter anidado redundante) */
   .liquid-input {
     background: rgba(255, 255, 255, 0.62);
     border: 1px solid rgba(255, 255, 255, 0.88);
     box-shadow:
       inset 0 1.5px 3px rgba(15, 23, 42, 0.05),
       0 1px 0 rgba(255, 255, 255, 0.9);
-    transition: background-color 0.18s ease, border-color 0.18s ease,
-      box-shadow 0.18s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+      box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .liquid-input:focus {
-    background: rgba(255, 255, 255, 0.94);
-    border-color: rgba(14, 165, 233, 0.7);
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(14, 165, 233, 0.72);
     box-shadow:
       inset 0 1px 2px rgba(15, 23, 42, 0.03),
       0 0 0 4px rgba(56, 189, 248, 0.24),
-      0 6px 16px -4px rgba(2, 132, 199, 0.12);
+      0 8px 18px -4px rgba(2, 132, 199, 0.14);
+    transform: translateY(-1px);
     outline: none;
   }
 
-  /* Estado resaltado cuando la IA acaba de llenar el campo */
+  /* Destello y barrido especular cuando la IA acaba de llenar el campo */
   .liquid-input-ai {
+    position: relative;
+    overflow: hidden;
     background: linear-gradient(
       135deg,
-      rgba(236, 253, 245, 0.86) 0%,
-      rgba(255, 255, 255, 0.88) 100%
+      rgba(236, 253, 245, 0.88) 0%,
+      rgba(255, 255, 255, 0.9) 100%
     );
-    border: 1px solid rgba(16, 185, 129, 0.62);
+    border: 1px solid rgba(16, 185, 129, 0.65);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      0 0 0 3px rgba(16, 185, 129, 0.16);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+      0 0 0 3px rgba(16, 185, 129, 0.18);
+    animation: aiFieldPulse 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .ai-shimmer-wrap {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+  }
+
+  .ai-shimmer-wrap::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.78) 50%,
+      transparent 100%
+    );
+    animation: aiShimmerSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
   }
 
   .liquid-btn-primary {
@@ -219,38 +406,37 @@
       inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
       inset 0 -2px 4px rgba(7, 89, 133, 0.45),
       0 10px 26px -6px rgba(2, 132, 199, 0.52);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
       filter 0.18s ease;
   }
 
   .liquid-btn-primary:active {
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 
-  /* Botón secundario de cristal esmerilado */
   .liquid-btn-secondary {
     background: linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.8) 0%,
-      rgba(255, 255, 255, 0.55) 100%
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.56) 100%
     );
     border: 1px solid rgba(255, 255, 255, 0.9);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.96),
       0 6px 16px -4px rgba(2, 132, 199, 0.12);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 0.18s ease;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 0.18s ease, box-shadow 0.18s ease;
   }
 
   .liquid-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.92);
+    transform: translateY(-1px);
   }
 
   .liquid-btn-secondary:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
   }
 
-  /* Botón de confirmación verde esmeralda líquido */
   .liquid-btn-emerald {
     background: linear-gradient(
       180deg,
@@ -262,18 +448,31 @@
       inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
       inset 0 -2px 4px rgba(6, 95, 70, 0.4),
       0 10px 24px -6px rgba(5, 150, 105, 0.45);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      filter 0.18s ease;
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      filter 0.18s ease, box-shadow 0.2s ease;
+  }
+
+  .liquid-btn-emerald:hover {
+    filter: brightness(1.03);
+    transform: translateY(-1px);
   }
 
   .liquid-btn-emerald:active {
-    transform: scale(0.97);
+    transform: scale(0.965);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .liquid-orb-sky,
     .liquid-orb-cyan,
-    .siri-orb-idle {
+    .siri-orb-idle,
+    .animate-ios-section,
+    .animate-ios-popover,
+    .animate-island-spring,
+    .animate-dynamic-toast,
+    .animate-ai-badge,
+    .animate-mic-ripple,
+    .progress-sheen::after,
+    .ai-shimmer-wrap::after {
       animation: none;
     }
   }

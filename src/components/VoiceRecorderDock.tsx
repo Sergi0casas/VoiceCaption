@@ -115,8 +115,8 @@ export function VoiceRecorderDock({
           )}
 
           {isProcessing ? (
-            /* Estado procesando con el Orbe WebGL activo */
-            <div className="liquid-glass-bar pointer-events-auto mx-auto flex max-w-sm items-center justify-center gap-3.5 rounded-full px-4 py-2.5 text-sky-950 shadow-[0_16px_36px_-8px_rgba(2,132,199,0.28)]">
+            /* Estado procesando con expansión elástica tipo Dynamic Island */
+            <div className="liquid-glass-bar animate-island-spring pointer-events-auto mx-auto flex max-w-sm items-center justify-center gap-3.5 rounded-full px-4 py-2.5 text-sky-950 shadow-[0_16px_36px_-8px_rgba(2,132,199,0.28)]">
               <div className="relative h-11 w-11 shrink-0">
                 <VoicePoweredOrb
                   hue={20}
@@ -130,8 +130,8 @@ export function VoiceRecorderDock({
               </div>
             </div>
           ) : isRecording ? (
-            /* Isla Liquid Glass estilo Siri con el VoicePoweredOrb reactivo a la voz */
-            <div className="liquid-glass-dark pointer-events-auto mx-auto max-w-md flex flex-col items-center rounded-[36px] px-5 pt-4 pb-4 text-white">
+            /* Isla Liquid Glass estilo Siri con resorte elástico iOS */
+            <div className="liquid-glass-dark animate-island-spring pointer-events-auto mx-auto max-w-md flex flex-col items-center rounded-[36px] px-5 pt-4 pb-4 text-white">
               <div className="relative flex items-center justify-center">
                 <div
                   aria-hidden="true"
@@ -191,9 +191,9 @@ export function VoiceRecorderDock({
               </div>
             </div>
           ) : (
-            /* 2 botones circulares Liquid Glass separados en cada esquina (estilo Lock Screen de iPhone) */
+            /* 2 botones circulares Liquid Glass separados en cada esquina con micro-interacciones */
             <div className="flex items-center justify-between">
-              {/* Esquina inferior izquierda: Subir archivo de audio */}
+              {/* Esquina inferior izquierda: Subir archivo con micro-flotación del ícono */}
               <LiquidGlassButton
                 type="button"
                 variant="icon"
@@ -201,33 +201,39 @@ export function VoiceRecorderDock({
                 onClick={() => fileInputRef.current?.click()}
                 title="Subir archivo de audio"
                 aria-label="Subir archivo de audio"
-                className="pointer-events-auto h-16 w-16 hover:scale-105 active:scale-90 drop-shadow-[0_14px_26px_rgba(2,132,199,0.22)]"
+                className="pointer-events-auto h-16 w-16 hover:scale-108 active:scale-90 drop-shadow-[0_14px_26px_rgba(2,132,199,0.22)]"
               >
-                <Upload className="h-6 w-6 text-sky-900 stroke-[2.2]" />
+                <Upload className="h-6 w-6 text-sky-900 stroke-[2.2] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-active:translate-y-0.5" />
               </LiquidGlassButton>
 
-              {/* Esquina inferior derecha: Micrófono con orbe */}
-              <LiquidGlassButton
-                type="button"
-                variant="icon"
-                tint="aqua"
-                onClick={startRecording}
-                title="Hablar por micrófono"
-                aria-label="Hablar por micrófono"
-                className="pointer-events-auto h-16 w-16 hover:scale-105 active:scale-90 drop-shadow-[0_14px_28px_rgba(2,132,199,0.3)]"
-              >
-                <span className="relative flex h-11 w-11 items-center justify-center">
-                  <span
-                    aria-hidden="true"
-                    className="siri-orb-idle absolute inset-0 rounded-full opacity-90"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-[2.5px] rounded-full bg-white/50"
-                  />
-                  <Mic className="pointer-events-none relative h-5 w-5 text-sky-950 stroke-[2.5]" />
-                </span>
-              </LiquidGlassButton>
+              {/* Esquina inferior derecha: Micrófono con onda de agua respirando alrededor */}
+              <div className="pointer-events-auto relative flex items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="animate-mic-ripple pointer-events-none absolute inset-0 rounded-full border-2 border-sky-400/55"
+                />
+                <LiquidGlassButton
+                  type="button"
+                  variant="icon"
+                  tint="aqua"
+                  onClick={startRecording}
+                  title="Hablar por micrófono"
+                  aria-label="Hablar por micrófono"
+                  className="h-16 w-16 hover:scale-108 active:scale-90 drop-shadow-[0_14px_28px_rgba(2,132,199,0.32)]"
+                >
+                  <span className="relative flex h-11 w-11 items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="siri-orb-idle absolute inset-0 rounded-full opacity-90 transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-[2.5px] rounded-full bg-white/50"
+                    />
+                    <Mic className="pointer-events-none relative h-5 w-5 text-sky-950 stroke-[2.5] transition-transform duration-200 group-hover:scale-110" />
+                  </span>
+                </LiquidGlassButton>
+              </div>
             </div>
           )}
         </div>

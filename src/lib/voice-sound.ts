@@ -1,9 +1,10 @@
 /**
  * Sintetizador ligero con Web Audio API (0 KB de archivos externos, latencia 0 ms)
- * que reproduce tonos táctiles estilo nota de voz de WhatsApp compatibles con iOS Safari y Android.
+ * que reproduce tonos táctiles estilo WhatsApp / iOS compatibles con Safari y Android.
  */
 
 export type VoiceCueType = "start" | "stop" | "cancel";
+export type UiFeedbackType = "tap" | "select" | "aiSuccess";
 
 let sharedCtx: AudioContext | null = null;
 
@@ -23,7 +24,6 @@ function getAudioContext(): AudioContext | null {
 
 export async function playVoiceCue(type: VoiceCueType): Promise<void> {
   try {
-    // Vibración háptica sutil en dispositivos móviles compatibles (Android)
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       navigator.vibrate(type === "start" ? 18 : 12);
     }
@@ -54,7 +54,6 @@ export async function playVoiceCue(type: VoiceCueType): Promise<void> {
       osc1.start(now);
       osc1.stop(now + 0.075);
 
-      // Segundo pulso más agudo y cristalino
       const t2 = now + 0.052;
       const osc2 = ctx.createOscillator();
       const gain2 = ctx.createGain();
@@ -74,7 +73,6 @@ export async function playVoiceCue(type: VoiceCueType): Promise<void> {
     }
 
     if (type === "stop") {
-      // Pop corto ascendente de confirmación al enviar la nota de voz
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -93,7 +91,6 @@ export async function playVoiceCue(type: VoiceCueType): Promise<void> {
     }
 
     if (type === "cancel") {
-      // Tono suave descendente al descartar grabación
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -109,7 +106,68 @@ export async function playVoiceCue(type: VoiceCueType): Promise<void> {
       osc.start(now);
       osc.stop(now + 0.105);
     }
-  } catch {
-    // Si el dispositivo está en silencio estricto o bloquea WebAudio, continúa la grabación sin fallar
-  }
+  } catch {}
+}
+
+/**
+ * Micro-interacciones hápticas y acústicas sutiles estilo iOS para toques de UI
+ * y confirmación cristalina cuando la IA termina de autocompletar campos.
+ */
+export async function playUiFeedback(type: UiFeedbackType): Promise<void> {
+  try {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(type === "aiSuccess" ? [10, 30, 14] : 7);
+    }
+
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    // Para toques ligeros solo sonamos si el AudioContext ya fue desbloqueado previamente
+    if (ctx.state === "suspended") {
+      if (type !== "aiSuccess") return;
+      await ctx.resume();
+    }
+
+    const now = ctx.currentTime;
+
+    if (type === "tap" || type === "select") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      const startFreq = type === "select" ? 1150 : 920;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 0.65, now + 0.022);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.045, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.024);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.026);
+      return;
+    }
+
+    if (type === "aiSuccess") {
+      // Acorde cristalino suave de 2 notas cuando la IA rellena el formulario
+      const notes = [587.33, 880]; // D5 -> A5
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.065;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.11, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.17);
+      });
+    }
+  } catch {}
 }
