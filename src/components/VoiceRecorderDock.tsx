@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Mic, Square, Upload, X } from "lucide-react";
 import { RecordedAudio, useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { RollingText } from "@/components/ui/ios-motion";
 import {
   LiquidGlassButton,
   LiquidGlassFilterDefs,
@@ -162,9 +163,10 @@ export function VoiceRecorderDock({
                       : "bg-rose-400 animate-pulse"
                   }`}
                 />
-                <span className="font-mono text-sm font-semibold tracking-wider text-white">
-                  {formatSeconds(durationSec)}
-                </span>
+                <RollingText
+                  value={formatSeconds(durationSec)}
+                  className="text-sm font-semibold tracking-wider text-white"
+                />
                 <span className="text-xs text-sky-200/95">
                   {voiceDetected ? "Capturando tu voz..." : "Escuchando..."}
                 </span>
@@ -201,7 +203,7 @@ export function VoiceRecorderDock({
                 onClick={() => fileInputRef.current?.click()}
                 title="Subir archivo de audio"
                 aria-label="Subir archivo de audio"
-                className="pointer-events-auto h-16 w-16 hover:scale-108 active:scale-90 drop-shadow-[0_14px_26px_rgba(2,132,199,0.22)]"
+                className="pointer-events-auto h-16 w-16 drop-shadow-[0_14px_26px_rgba(2,132,199,0.22)]"
               >
                 <Upload className="h-6 w-6 text-sky-900 stroke-[2.2] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-active:translate-y-0.5" />
               </LiquidGlassButton>
@@ -219,7 +221,7 @@ export function VoiceRecorderDock({
                   onClick={startRecording}
                   title="Hablar por micrófono"
                   aria-label="Hablar por micrófono"
-                  className="h-16 w-16 hover:scale-108 active:scale-90 drop-shadow-[0_14px_28px_rgba(2,132,199,0.32)]"
+                  className="h-16 w-16 drop-shadow-[0_14px_28px_rgba(2,132,199,0.32)]"
                 >
                   <span className="relative flex h-11 w-11 items-center justify-center">
                     <span

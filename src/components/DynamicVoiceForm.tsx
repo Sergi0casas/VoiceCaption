@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Check,
   CheckCircle2,
@@ -25,6 +25,7 @@ import {
   TranscriptEntry,
 } from "@/lib/form-schema";
 import { playUiFeedback } from "@/lib/voice-sound";
+import { RollingText } from "@/components/ui/ios-motion";
 
 interface DynamicVoiceFormProps {
   values: FormValues;
@@ -42,39 +43,6 @@ interface DynamicVoiceFormProps {
 
 const EXAMPLE_SPEECH =
   "Soy de Química Costa en Guayaquil. Estuve en visita cliente con Aquapools y conversé con Roberto Andrade. Encontré que Quimpac está ofreciendo Hipocalcio 70% en presentación granel de origen China, fabricante Sinopec, a un precio de 2,35 por kilo en cantidades entre 1000 y 2000 kilos con condición de pago a 30 días. Me mostró una cotización con fecha de hoy, nivel de confianza 5. Ellos bajaron precios y ofrecen crédito. Veo riesgo porque el competidor bajó precios y guerra de precios, nivel de riesgo 4. Observaciones: cliente pide igualar condiciones para el pedido del mes.";
-
-/**
- * Contador numérico animado suave (ej. 0 -> 16 campos capturados).
- */
-function useAnimatedCount(target: number): number {
-  const [display, setDisplay] = useState(target);
-  const currentRef = useRef(target);
-
-  useEffect(() => {
-    const from = currentRef.current;
-    if (from === target) return;
-
-    const start = performance.now();
-    const duration = 380;
-    let raf = 0;
-
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = Math.round(from + (target - from) * eased);
-      currentRef.current = next;
-      setDisplay(next);
-      if (t < 1) {
-        raf = requestAnimationFrame(step);
-      }
-    };
-
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target]);
-
-  return display;
-}
 
 function SearchableCombobox({
   field,
@@ -234,7 +202,6 @@ export function DynamicVoiceForm({
     Record<string, boolean>
   >({});
   const progress = getFormProgress(values);
-  const animatedFilled = useAnimatedCount(progress.filled);
 
   const renderFieldControl = (field: FormFieldConfig) => {
     const rawVal = values[field.key];
@@ -509,8 +476,8 @@ export function DynamicVoiceForm({
           <div className="flex items-center justify-between text-xs font-medium text-slate-600 mb-2">
             <span>
               Campos capturados:{" "}
-              <strong className="inline-block min-w-[1.1rem] text-center font-bold text-slate-900 tabular-nums">
-                {animatedFilled}
+              <strong className="inline-flex min-w-[1.1rem] justify-center font-bold text-slate-900">
+                <RollingText value={String(progress.filled)} />
               </strong>{" "}
               de {progress.total}
             </span>

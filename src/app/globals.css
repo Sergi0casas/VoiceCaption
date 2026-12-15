@@ -165,7 +165,221 @@
   }
 }
 
+/* --- iOS 18/26: Apple Intelligence, numericText, symbolEffect y morph de Liquid Glass --- */
+@property --ai-glow-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes aiGlowSpin {
+  to {
+    --ai-glow-angle: 360deg;
+  }
+}
+
+@keyframes aiGlowBreath {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes digitInUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 65%, 0) scale(0.9);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes digitOutUp {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -65%, 0) scale(0.9);
+    filter: blur(3px);
+  }
+}
+
+@keyframes digitInDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -65%, 0) scale(0.9);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes digitOutDown {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 65%, 0) scale(0.9);
+    filter: blur(3px);
+  }
+}
+
+@keyframes pillStretch {
+  0% {
+    transform: scale(1, 1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.16, 0.9);
+    filter: brightness(1.06);
+  }
+  70% {
+    transform: scale(0.97, 1.03);
+  }
+  100% {
+    transform: scale(1, 1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes symbolBounce {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.78);
+  }
+  65% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes drawStroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @layer components {
+  /* Brillo de bordes de Apple Intelligence mientras la IA procesa el dictado */
+  .ai-edge-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ai-edge-glow.is-active {
+    opacity: 1;
+  }
+
+  .ai-edge-glow > .ai-edge-layer {
+    position: absolute;
+    inset: 0;
+    animation: aiGlowSpin 3.6s linear infinite paused,
+      aiGlowBreath 2.4s ease-in-out infinite paused;
+  }
+
+  .ai-edge-glow.is-active > .ai-edge-layer {
+    animation-play-state: running;
+  }
+
+  .ai-edge-glow > .ai-edge-layer.is-soft {
+    filter: blur(22px);
+  }
+
+  .ai-edge-ring {
+    position: absolute;
+    inset: 0;
+    padding: var(--ring, 4px);
+    background: conic-gradient(
+      from var(--ai-glow-angle),
+      #38bdf8,
+      #818cf8,
+      #e879f9,
+      #fb7185,
+      #fb923c,
+      #facc15,
+      #22d3ee,
+      #38bdf8
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  /* Dígitos que ruedan con desenfoque (contentTransition .numericText) */
+  .rolling-char {
+    position: relative;
+    display: inline-block;
+  }
+
+  .rolling-char > .rolling-in-up {
+    display: inline-block;
+    animation: digitInUp 0.42s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+  }
+
+  .rolling-char > .rolling-out-up {
+    position: absolute;
+    inset: 0;
+    animation: digitOutUp 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .rolling-char > .rolling-in-down {
+    display: inline-block;
+    animation: digitInDown 0.42s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+  }
+
+  .rolling-char > .rolling-out-down {
+    position: absolute;
+    inset: 0;
+    animation: digitOutDown 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .animate-pill-stretch {
+    animation: pillStretch 0.46s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .animate-symbol-bounce {
+    animation: symbolBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  /* Check que se dibuja solo (SF Symbols "Draw On") */
+  .draw-check-circle {
+    stroke-dasharray: 64;
+    stroke-dashoffset: 64;
+    animation: drawStroke 0.45s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+
+  .draw-check-mark {
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    animation: drawStroke 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.3s forwards;
+  }
+
   .liquid-ambient-bg {
     background:
       radial-gradient(120% 90% at 10% 0%, rgba(125, 211, 252, 0.65) 0%, transparent 58%),
@@ -472,8 +686,23 @@
     .animate-ai-badge,
     .animate-mic-ripple,
     .progress-sheen::after,
-    .ai-shimmer-wrap::after {
+    .ai-shimmer-wrap::after,
+    .ai-edge-glow > .ai-edge-layer,
+    .rolling-char > span,
+    .animate-pill-stretch,
+    .animate-symbol-bounce {
       animation: none;
+    }
+
+    .rolling-char > .rolling-out-up,
+    .rolling-char > .rolling-out-down {
+      display: none;
+    }
+
+    .draw-check-circle,
+    .draw-check-mark {
+      animation: none;
+      stroke-dashoffset: 0;
     }
   }
 }

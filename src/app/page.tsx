@@ -10,7 +10,6 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   AlertTriangle,
-  CheckCircle2,
   ClipboardList,
   ExternalLink,
   History,
@@ -28,6 +27,7 @@ import { RecordedAudio } from "@/hooks/useAudioRecorder";
 import { playUiFeedback } from "@/lib/voice-sound";
 import { DynamicVoiceForm } from "@/components/DynamicVoiceForm";
 import { VoiceRecorderDock } from "@/components/VoiceRecorderDock";
+import { AiEdgeGlow, DrawCheck, RollingText } from "@/components/ui/ios-motion";
 import {
   IntroPhase,
   SESSION_INTRO_KEY,
@@ -80,6 +80,7 @@ export default function HomePage() {
   // Inicia en "playing" desde el HTML SSR para que el formulario jamás parpadee antes de la animación
   const [introPhase, setIntroPhase] = useState<IntroPhase>("playing");
   const [isReplayIntro, setIsReplayIntro] = useState(false);
+  const [compactHeader, setCompactHeader] = useState(false);
 
   // Antes del primer repintado del navegador, verifica si ya vio la intro en esta sesión
   useLayoutEffect(() => {
@@ -140,6 +141,23 @@ export default function HomePage() {
       );
     } catch {}
   }, [values, transcripts]);
+
+  // Barra superior que se compacta al hacer scroll, como las barras Liquid Glass de iOS 26
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setCompactHeader(window.scrollY > 28);
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -318,6 +336,8 @@ export default function HomePage() {
   return (
     <div className="relative min-h-dvh pb-36">
       {/* Animación inicial renderizada desde el primer fotograma SSR (0 ms de flash del formulario) */}
+      <AiEdgeGlow active={isProcessing} />
+
       <SuPiscinaGlassIntro
         phase={introPhase}
         isReplay={isReplayIntro}
@@ -346,7 +366,11 @@ export default function HomePage() {
         }`}
       >
         <header className="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3">
-          <div className="liquid-glass-bar mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full px-3.5 py-2">
+          <div
+            className={`liquid-glass-bar mx-auto flex max-w-xl items-center justify-between gap-2 rounded-full px-3.5 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+              compactHeader ? "py-1 scale-[0.97]" : "py-2"
+            }`}
+          >
             <button
               type="button"
               onClick={() => {
@@ -362,7 +386,9 @@ export default function HomePage() {
               width={126}
               height={44}
               priority
-              className="h-9 w-auto object-contain drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]"
+              className={`w-auto object-contain drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                compactHeader ? "h-7" : "h-9"
+              }`}
             />
           </button>
 
@@ -376,8 +402,14 @@ export default function HomePage() {
                       ? "translateX(0%)"
                       : "translateX(100%)",
                 }}
-                className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white/95 shadow-[0_2px_10px_rgba(2,132,199,0.16),inset_0_1px_0_rgba(255,255,255,1)] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-              />
+                className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+              >
+                {/* La lente se estira y rebota mientras se desliza (morph de iOS 26) */}
+                <span
+                  key={activeTab}
+                  className="animate-pill-stretch block h-full w-full rounded-full bg-white/95 shadow-[0_2px_10px_rgba(2,132,199,0.16),inset_0_1px_0_rgba(255,255,255,1)]"
+                />
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -390,7 +422,12 @@ export default function HomePage() {
                     : "text-slate-600 hover:text-sky-950"
                 }`}
               >
-                <ClipboardList className="h-3.5 w-3.5 text-sky-600" />
+                <ClipboardList
+                  key={activeTab === "form" ? "on" : "off"}
+                  className={`h-3.5 w-3.5 text-sky-600 ${
+                    activeTab === "form" ? "animate-symbol-bounce" : ""
+                  }`}
+                />
                 Formulario
               </button>
               <button
@@ -405,14 +442,16 @@ export default function HomePage() {
                     : "text-slate-600 hover:text-sky-950"
                 }`}
               >
-                <History className="h-3.5 w-3.5 text-sky-600" />
+                <History
+                  key={activeTab === "history" ? "on" : "off"}
+                  className={`h-3.5 w-3.5 text-sky-600 ${
+                    activeTab === "history" ? "animate-symbol-bounce" : ""
+                  }`}
+                />
                 Registros
                 {records.length > 0 && (
-                  <span
-                    key={records.length}
-                    className="animate-ai-badge rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sky-800"
-                  >
-                    {records.length}
+                  <span className="animate-ai-badge rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-sky-800">
+                    <RollingText value={String(records.length)} />
                   </span>
                 )}
               </button>
@@ -443,7 +482,10 @@ export default function HomePage() {
 
         {toastMessage && (
           <div className="liquid-glass animate-dynamic-toast flex items-center gap-2.5 rounded-full border-emerald-300/80 bg-emerald-50/75 px-4 py-3 text-xs font-semibold text-emerald-950">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 animate-ai-badge" />
+            <DrawCheck
+              key={toastMessage}
+              className="h-[18px] w-[18px] text-emerald-600 shrink-0"
+            />
             <span>{toastMessage}</span>
           </div>
         )}

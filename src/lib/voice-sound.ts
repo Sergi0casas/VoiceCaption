@@ -3,6 +3,8 @@
  * que reproduce tonos táctiles estilo WhatsApp / iOS compatibles con Safari y Android.
  */
 
+import { haptic } from "@/lib/haptics";
+
 export type VoiceCueType = "start" | "stop" | "cancel";
 export type UiFeedbackType = "tap" | "select" | "aiSuccess";
 
@@ -24,9 +26,7 @@ function getAudioContext(): AudioContext | null {
 
 export async function playVoiceCue(type: VoiceCueType): Promise<void> {
   try {
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate(type === "start" ? 18 : 12);
-    }
+    haptic(type === "start" ? "medium" : type === "cancel" ? "warning" : "light");
 
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -115,9 +115,9 @@ export async function playVoiceCue(type: VoiceCueType): Promise<void> {
  */
 export async function playUiFeedback(type: UiFeedbackType): Promise<void> {
   try {
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate(type === "aiSuccess" ? [10, 30, 14] : 7);
-    }
+    haptic(
+      type === "aiSuccess" ? "success" : type === "select" ? "selection" : "light"
+    );
 
     const ctx = getAudioContext();
     if (!ctx) return;

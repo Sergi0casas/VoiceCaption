@@ -60,22 +60,45 @@ export const LiquidGlassButton = React.forwardRef<
       variant = "pill",
       tint = "aqua",
       onPointerMove,
+      onPointerDown,
+      onPointerUp,
+      onPointerCancel,
+      onPointerLeave,
       style,
       ...props
     },
     ref
   ) => {
     const [coords, setCoords] = React.useState({ x: 50, y: 25 });
+    const [pressed, setPressed] = React.useState(false);
+
+    const trackPoint = (e: React.PointerEvent<HTMLButtonElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setCoords({
+          x: ((e.clientX - rect.left) / rect.width) * 100,
+          y: ((e.clientY - rect.top) / rect.height) * 100,
+        });
+      }
+    };
+
+    // En iOS 26 el cristal se infla y se ilumina bajo el dedo al presionar
+    const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+      trackPoint(e);
+      setPressed(true);
+      onPointerDown?.(e);
+    };
+    const release =
+      (handler?: (e: React.PointerEvent<HTMLButtonElement>) => void) =>
+      (e: React.PointerEvent<HTMLButtonElement>) => {
+        setPressed(false);
+        handler?.(e);
+      };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
       // Evita re-renders innecesarios durante gestos táctiles en móviles
-      if (e.pointerType === "mouse") {
-        const rect = e.currentTarget.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          const x = ((e.clientX - rect.left) / rect.width) * 100;
-          const y = ((e.clientY - rect.top) / rect.height) * 100;
-          setCoords({ x, y });
-        }
+      if (e.pointerType === "mouse" || pressed) {
+        trackPoint(e);
       }
       onPointerMove?.(e);
     };
@@ -91,17 +114,24 @@ export const LiquidGlassButton = React.forwardRef<
       <button
         ref={ref}
         onPointerMove={handlePointerMove}
+        onPointerDown={handlePointerDown}
+        onPointerUp={release(onPointerUp)}
+        onPointerCancel={release(onPointerCancel)}
+        onPointerLeave={release(onPointerLeave)}
+        data-pressed={pressed || undefined}
         style={
           {
             "--lx": `${coords.x}%`,
             "--ly": `${coords.y}%`,
+            transform: pressed ? "scale(1.12)" : undefined,
+            transitionDuration: pressed ? "180ms" : undefined,
             ...style,
           } as React.CSSProperties
         }
         className={cn(
           "group relative isolate inline-flex select-none items-center justify-center overflow-hidden rounded-full font-semibold",
           "transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-          "hover:scale-[1.018] active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50",
+          "hover:scale-[1.04] disabled:pointer-events-none disabled:opacity-50",
           variant === "icon" ? "h-[54px] w-[54px] p-0" : "h-[56px] px-4",
           className
         )}
@@ -126,6 +156,20 @@ export const LiquidGlassButton = React.forwardRef<
           style={{
             background:
               "radial-gradient(120px circle at var(--lx, 50%) var(--ly, 25%), rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.16) 45%, transparent 75%)",
+          }}
+        />
+
+        {/* Capa 2b: Destello que se expande desde el punto de contacto mientras se mantiene presionado */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-0 -z-20 rounded-full transition-opacity duration-200",
+            pressed ? "opacity-100" : "opacity-0"
+          )}
+          style={{
+            background:
+              "radial-gradient(circle at var(--lx, 50%) var(--ly, 50%), rgba(255,255,255,0.95) 0%, rgba(224,242,254,0.55) 35%, transparent 70%)",
+            boxShadow: "inset 0 0 18px 3px rgba(125, 211, 252, 0.6)",
           }}
         />
 
